@@ -711,6 +711,7 @@ const Lanyard = ({
   portraitImage,
   framingTarget,
   onReady,
+  onUnavailable,
   label,
   active = true,
   imageFit = 'cover',
@@ -744,6 +745,7 @@ const Lanyard = ({
     portraitImage,
     framingTarget,
     onReady,
+    onUnavailable,
     label,
     active,
     imageFit: imageFit === 'contain' ? 'contain' : 'cover',
@@ -778,6 +780,7 @@ const Lanyard = ({
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     } catch {
+      settingsRef.current.onUnavailable?.();
       return undefined;
     }
     renderer.setClearColor(0x000000, 0);
@@ -1015,6 +1018,10 @@ const Lanyard = ({
           loadImage(imageCache, s.portraitImage)
         ]).then(([front, back, strap, portrait]) => {
           if (!alive || token !== imageToken) return;
+          if (s.portraitImage && !portrait) {
+            settingsRef.current.onUnavailable?.();
+            return;
+          }
           images.front = front;
           images.back = back;
           images.strap = strap;
@@ -1028,8 +1035,8 @@ const Lanyard = ({
           portraitMesh.visible = Boolean(portrait);
           paintFaces();
           repaintStrap();
-          if (s.active) render();
-          if ((!s.portraitImage || portrait) && !readySignaled) {
+          render();
+          if (!readySignaled) {
             readySignaled = true;
             settingsRef.current.onReady?.();
           }

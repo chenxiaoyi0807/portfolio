@@ -5,6 +5,7 @@ declare function Lanyard(props: {
   framingTarget: RefObject<HTMLDivElement>;
   label: string;
   onReady: () => void;
+  onUnavailable: () => void;
   active: boolean;
   cardColor: string;
   strapColor: string;

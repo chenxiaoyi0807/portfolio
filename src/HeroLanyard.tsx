@@ -1,20 +1,39 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type MotionValue, useMotionValueEvent } from 'framer-motion';
 import { sitePath } from './site-path';
 
-const Lanyard = lazy(() => import('./vendor/Lanyard'));
 const portrait = sitePath('assets/chen-hero-breakout.webp');
+type LanyardComponent = typeof import('./vendor/Lanyard')['default'];
 
 export function HeroLanyard({ reduced, progress }: { reduced: boolean | null; progress: MotionValue<number> }) {
   const framingTarget = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
+  const [Lanyard, setLanyard] = useState<LanyardComponent | null>(null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [active, setActive] = useState(() => progress.get() < .31);
   useMotionValueEvent(progress, 'change', value => setActive(value < .31));
+
+  useEffect(() => {
+    if (reduced) return;
+
+    let disposed = false;
+    import('./vendor/Lanyard').then(
+      module => {
+        if (!disposed) setLanyard(() => module.default);
+      },
+      () => {
+        if (!disposed) setStatus('unavailable');
+      },
+    );
+    return () => { disposed = true; };
+  }, [reduced]);
+
+  const ready = status === 'ready';
+  const showFallback = reduced || status === 'unavailable';
 
   return (
     <>
       <div className="folio-window" ref={framingTarget}>
-        {(!ready || reduced) && (
+        {showFallback && (
           <>
             <span className="folio-window-frame" aria-hidden="true" />
             <span className="folio-window-character">
@@ -23,27 +42,26 @@ export function HeroLanyard({ reduced, progress }: { reduced: boolean | null; pr
           </>
         )}
       </div>
-      {!reduced && (
+      {!showFallback && Lanyard && (
         <div className="folio-lanyard-render" data-ready={ready} aria-hidden={!ready}>
-          <Suspense fallback={null}>
-            <Lanyard
-              portraitImage={portrait}
-              framingTarget={framingTarget}
-              label="陈小黑的人物挂件，按回车或空格翻面"
-              onReady={() => setReady(true)}
-              active={active}
-              cardColor="#e7f1e5"
-              strapColor="#233a2e"
-              strapWidth={.42}
-              cornerRadius={.79}
-              damping={.64}
-              elasticity={.45}
-              breeze={0}
-              interactive={active}
-              intro={false}
-              finish="matte"
-            />
-          </Suspense>
+          <Lanyard
+            portraitImage={portrait}
+            framingTarget={framingTarget}
+            label="陈小黑的人物挂件，按回车或空格翻面"
+            onReady={() => setStatus('ready')}
+            onUnavailable={() => setStatus('unavailable')}
+            active={active}
+            cardColor="#e7f1e5"
+            strapColor="#233a2e"
+            strapWidth={.42}
+            cornerRadius={.79}
+            damping={.64}
+            elasticity={.45}
+            breeze={0}
+            interactive={active}
+            intro={false}
+            finish="matte"
+          />
         </div>
       )}
     </>
