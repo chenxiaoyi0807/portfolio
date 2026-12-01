@@ -117,6 +117,8 @@ const career = [
   { start: '2022-05', end: '2026-09', company: '易迅通科技有限公司', role: '高级 UX 设计师' },
   { start: '2021-06', end: '2022-04', company: '西安正奥能源有限公司', role: 'UX 设计师' },
   { start: '2020-10', end: '2021-04', company: '西安畅展信息科技有限公司', role: 'UI 设计师' },
+  { start: '2018-09', end: '2020-08', company: '西安国联质量检测技术股份有限公司', role: 'UI 设计师' },
+  { start: '2017-07', end: '2018-08', company: '上海欧仙文化传播有限公司', role: 'UI 设计师' },
 ] as const;
 
 function BedroomScene({ progress }: { progress: MotionValue<number> }) {
