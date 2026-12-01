@@ -206,52 +206,46 @@ function About({ reduced }: { reduced: boolean | null }) {
 
 function Works({ reduced }: { reduced: boolean | null }) {
   const [category, setCategory] = useState(categories[0]);
-  const [selected, setSelected] = useState(projects[0]);
-  const cover = imageFor(selected.pages[0]);
-  const portraitCover = selected.category !== '产品体验';
   const visible = projects.filter(project => category === categories[0] || project.category === category);
-
-  function changeCategory(next: string) {
-    setCategory(next);
-    if (next !== categories[0] && selected.category !== next) {
-      setSelected(projects.find(project => project.category === next)!);
-    }
-  }
 
   return (
     <section id="work" className="folio-work" aria-labelledby="folio-work-title">
       <div className="folio-wrap">
         <div className="folio-work-bar">
-          <InkHeading as="h2" id="folio-work-title" lines={[<>精选作品<span className="folio-work-count">（06）</span></>]} />
-          <motion.div className="folio-filters" role="group" aria-label="作品分类" {...enterOnScroll(reduced, .16, 10)}>
-            {categories.map(item => (
-              <button key={item} type="button" aria-pressed={category === item} onClick={() => changeCategory(item)}>
-                {item}
-              </button>
-            ))}
+          <InkHeading as="h2" id="folio-work-title" lines={[<>精选作品<span className="folio-work-count">（{String(projects.length).padStart(2, '0')}）</span></>]} />
+          <motion.div className="folio-filters" role="group" aria-label="作品分类" {...enterOnScroll(reduced, .1, 10)}>
+            {categories.map(item => {
+              const count = item === categories[0] ? projects.length : projects.filter(project => project.category === item).length;
+              return (
+                <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)}>
+                  {item} <span className="folio-filter-count">{count}</span>
+                </button>
+              );
+            })}
           </motion.div>
         </div>
-        <motion.div className="folio-stage" {...enterOnScroll(reduced, .08)}>
-          <a className="folio-preview" href={projectHref(selected)} aria-label={`查看项目：${selected.name}`}>
-            <div className={portraitCover ? "folio-preview-media is-portrait" : "folio-preview-media"} style={{ backgroundImage: `url(${cover})` }}>
-              <img key={selected.slug} src={cover} alt={selected.name} loading="lazy" />
-            </div>
-            <span className="folio-view-case">查看项目 <ArrowUpRight size={16} aria-hidden="true" /></span>
-          </a>
-          <motion.div className="folio-projects" role="group" aria-label="切换作品预览" {...enterOnScroll(reduced, .22, 14)}>
-            {visible.map(project => (
-              <button key={project.slug} type="button" aria-pressed={project === selected}
-                onClick={() => setSelected(project)}
-                onPointerEnter={event => { if (event.pointerType === 'mouse') setSelected(project); }}>
-                <span>{project.name}</span><ArrowUpRight size={17} aria-hidden="true" />
-              </button>
-            ))}
-          </motion.div>
-          <motion.div className="folio-project-summary" aria-live="polite" {...enterOnScroll(reduced, .24, 10)}>
-            <span>{selected.category}</span>
-            <p>{selected.intro}</p>
-          </motion.div>
-        </motion.div>
+        <ul className="folio-work-grid" aria-label="项目列表">
+          {visible.map((project, index) => (
+            <motion.li key={project.slug} {...enterOnScroll(reduced, .06 * (index % 4), 16)}>
+              <a className="folio-work-card" href={projectHref(project)} aria-labelledby={`work-card-${project.slug}`}>
+                <div className="folio-work-cover">
+                  <img src={imageFor(project.pages[0])} alt="" loading="lazy" decoding="async" />
+                </div>
+                <div className="folio-work-card-body">
+                  <p className="folio-work-category">{project.category}</p>
+                  <h3 id={`work-card-${project.slug}`}>{project.name}</h3>
+                  <p className="folio-work-summary">{project.intro}</p>
+                  <div className="folio-work-card-footer">
+                    <ul className="folio-work-tags" aria-label="项目标签">
+                      {project.tags.map(tag => <li key={tag}>{tag}</li>)}
+                    </ul>
+                    <span className="folio-work-arrow" aria-hidden="true"><ArrowUpRight size={18} /></span>
+                  </div>
+                </div>
+              </a>
+            </motion.li>
+          ))}
+        </ul>
       </div>
     </section>
   );
