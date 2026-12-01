@@ -1,5 +1,5 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
-import { motion, type MotionProps, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
+import { motion, type MotionProps, type MotionValue, useInView, useMotionTemplate, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowUpRight, Bot, ChartNoAxesCombined, Check, Layers3, MessageCircle, MousePointer2, Phone } from 'lucide-react';
 import { Doodle } from './Doodle';
 import { InkHeading } from './InkHeading';
@@ -44,10 +44,16 @@ function enterOnScroll(reduced: boolean | null, delay = 0, rise = 24): MotionPro
   };
 }
 
-function Opening() {
+function Opening({ track, progress, reduced }: {
+  track: React.RefObject<HTMLElement>;
+  progress: MotionValue<number>;
+  reduced: boolean | null;
+}) {
   const portrait = useRef<HTMLDivElement>(null);
   const portraitInView = useInView(portrait);
-  const reduced = useReducedMotion();
+  const copyOpacity = useTransform(progress, [.04, .21], [1, 0]);
+  const portraitOpacity = useTransform(progress, [.08, .31], [1, 0]);
+  const linkVisibility = useTransform(progress, value => value < .19 ? 'visible' : 'hidden');
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
   const x = useSpring(pointerX, { stiffness: 155, damping: 23 });
@@ -59,7 +65,7 @@ function Opening() {
   }
 
   return (
-    <section className="folio-opening" aria-label="陈小黑的设计作品集">
+    <section ref={track} className="folio-opening" aria-label="陈小黑的设计作品集">
       <div
         className="folio-opening-screen"
         onPointerMove={event => {
@@ -70,7 +76,7 @@ function Opening() {
         }}
         onPointerLeave={resetPortraitPosition}
       >
-        <div className="folio-opening-copy">
+        <motion.div className="folio-opening-copy" style={reduced ? undefined : { opacity: copyOpacity }}>
           <motion.div className="folio-name" {...enterOnLoad(reduced, .08)}>
             <Doodle name="hey" className="folio-hey" />
             <InkHeading as="h1" lines={["I'm Chen", ' Xiao Hei.']} />
@@ -79,20 +85,29 @@ function Opening() {
             <motion.div className="folio-intro-portrait" ref={portrait} data-moving={portraitInView} {...enterOnLoad(reduced, .59)}><Doodle name="portrait" /></motion.div>
             <motion.p {...enterOnLoad(reduced, .76)}>我是陈小黑，<br />专注于<strong>产品体验、视觉设计<br className="folio-intro-break" />与 AI 应用实践</strong>。</motion.p>
           </div>
-        </div>
-        <motion.div className="folio-window" {...enterOnLoad(reduced, .27, 0)}>
-          <div className="folio-window-frame" aria-hidden="true" />
-          <motion.div className="folio-window-character" style={reduced ? undefined : { x, y }}>
-            <img
-              src={sitePath('assets/chen-hero-breakout.webp')}
-              alt="陈小黑的三维人物形象从窗口探出"
-              width="470"
-              height="1000"
-              fetchPriority="high"
-            />
+        </motion.div>
+        <motion.div className="folio-window" style={reduced ? undefined : { opacity: portraitOpacity }}>
+          <motion.div className="folio-window-portrait" {...enterOnLoad(reduced, .27, 0)}>
+            <div className="folio-window-frame" aria-hidden="true" />
+            <motion.div className="folio-window-character" style={reduced ? undefined : { x, y }}>
+              <img
+                src={sitePath('assets/chen-hero-breakout.webp')}
+                alt="陈小黑的三维人物形象从窗口探出"
+                width="470"
+                height="1000"
+                fetchPriority="high"
+              />
+            </motion.div>
           </motion.div>
         </motion.div>
-        <motion.a className="folio-scroll" href="#about" {...enterOnLoad(reduced, 1, 8)}><ArrowDown size={16} aria-hidden="true" /> 了解我</motion.a>
+        <motion.a
+          className="folio-scroll"
+          href="#about"
+          {...enterOnLoad(reduced, 1, 8)}
+          style={reduced ? undefined : { visibility: linkVisibility }}
+        >
+          <ArrowDown size={16} aria-hidden="true" /> 了解我
+        </motion.a>
       </div>
     </section>
   );
@@ -104,23 +119,54 @@ const career = [
   { start: '2020-10', end: '2021-04', company: '西安畅展信息科技有限公司', role: 'UI 设计师' },
 ] as const;
 
-function About({ reduced }: { reduced: boolean | null }) {
-  const section = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: section, offset: ['start end', 'start start'] });
-  const scale = useTransform(scrollYProgress, [0, 1], [1.2, 1.04]);
-  const filter = useTransform(scrollYProgress, [0, .42, 1], ['blur(1px)', 'blur(4px)', 'blur(8px)']);
+function BedroomScene({ progress }: { progress: MotionValue<number> }) {
+  const mask = useTransform(progress, [.07, .13, .33, .53], [1, .96, .42, 0]);
+  const clipPath = useMotionTemplate`inset(
+    calc((var(--opening-window-center) - var(--opening-window-height) / 2) * ${mask})
+    calc((50% - var(--opening-window-width) / 2) * ${mask})
+    calc((100% - var(--opening-window-center) - var(--opening-window-height) / 2) * ${mask})
+    calc((50% - var(--opening-window-width) / 2) * ${mask})
+    round calc(var(--opening-window-radius) * ${mask})
+  )`;
+  const opacity = useTransform(progress, [.07, .24], [0, 1]);
+  const scale = useTransform(progress, [.10, .55], [1.24, 1.04]);
+  const filter = useTransform(progress, [.52, .64, .90], ['blur(0px)', 'blur(3px)', 'blur(8px)']);
+  const shade = useTransform(progress, [.52, .65, .90], [0, .50, 1]);
 
   return (
-    <section id="about" className="folio-career" ref={section} aria-labelledby="folio-career-title">
-      <div className="folio-career-backdrop" aria-hidden="true">
-        <motion.img
-          src={sitePath('assets/bedroom-workspace.webp')}
-          alt=""
-          width="1672"
-          height="941"
-          style={reduced ? undefined : { scale, filter }}
-        />
-      </div>
+    <div className="folio-journey-background" aria-hidden="true">
+      <motion.div className="folio-journey-scene" style={{ clipPath, opacity }}>
+        <motion.img src={sitePath('assets/bedroom-workspace.webp')} alt="" width="1672" height="941" style={{ scale, filter }} />
+        <motion.div className="folio-journey-shade" style={{ opacity: shade }} />
+      </motion.div>
+    </div>
+  );
+}
+
+function Introduction({ reduced }: { reduced: boolean | null }) {
+  const track = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: track, offset: ['start start', 'end start'] });
+  // Use the measured scroll position for both the clip and the fades. Native
+  // view timelines resolve the range differently for a target taller than the viewport.
+  const progress = useTransform(scrollYProgress, value => value);
+
+  return (
+    <div className="folio-journey">
+      {!reduced && <BedroomScene progress={progress} />}
+      <Opening track={track} progress={progress} reduced={reduced} />
+      <About reduced={reduced} />
+    </div>
+  );
+}
+
+function About({ reduced }: { reduced: boolean | null }) {
+  return (
+    <section id="about" className="folio-career" aria-labelledby="folio-career-title">
+      {reduced && (
+        <div className="folio-career-backdrop" aria-hidden="true">
+          <img src={sitePath('assets/bedroom-workspace.webp')} alt="" width="1672" height="941" />
+        </div>
+      )}
 
       <div className="folio-career-content folio-wrap">
         <div className="folio-career-intro">
@@ -287,8 +333,7 @@ export function PortfolioHome() {
         </nav>
       </header>
       <main id="main">
-        <Opening />
-        <About reduced={reduced} />
+        <Introduction reduced={reduced} />
         <Works reduced={reduced} />
         <section id="expertise" className="folio-expertise folio-wrap">
           <InkHeading as="h2" lines={['让体验、视觉与 AI', <>落在真实业务里<span className="folio-heading-accent">。</span></>]} />
