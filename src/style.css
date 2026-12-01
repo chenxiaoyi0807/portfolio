@@ -25,14 +25,13 @@
 .work .round-link svg{width:17px;height:17px}
 @media(min-width:701px) and (max-width:1099px){.work .project-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.work .project-list{grid-template-columns:minmax(0,1fr);gap:26px;margin-bottom:45px}.work .project-description h3{font-size:18px}}
-/* Match the 48px baked-in artwork corners at their original 1920px width.
-   A small inset also clips the white anti-aliased export fringe. */
+/* Clip past the artwork's baked radius and its white export fringe.
+   Gallery images use the rounded button as their only clipping boundary. */
 .case-page{container-type:inline-size}
-.case-page .artwork-button{border:0;border-radius:2.6cqw;background:transparent}
-.case-page .artwork-button>img{border-radius:inherit}
+.case-page .artwork-button{border:0;border-radius:3.25cqw;background:transparent}
 .lightbox-scroll{container-type:inline-size}
-.lightbox-scroll img{border-radius:min(2.6cqw,49.92px)}
-@media(max-width:700px){.lightbox-scroll img{border-radius:23.4px}}
+.lightbox-scroll img{border-radius:min(3.25cqw,62.4px)}
+@media(max-width:700px){.lightbox-scroll img{border-radius:29.25px}}
 
 /* Fit the full greeting on one line at each viewport width. */
 .hero-heading{font-size:clamp(0px,10.2vw,172px)}

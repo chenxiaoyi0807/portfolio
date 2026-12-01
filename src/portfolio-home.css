@@ -255,6 +255,8 @@ html:has(.folio) { scroll-padding-top: 0; }
   height: 100%;
   object-fit: cover;
   object-position: left center;
+  /* The exported covers include white pixels outside their original corners. */
+  transform: scale(1.065);
   transition: transform .5s cubic-bezier(.2, .65, .2, 1);
 }
 .folio-work-card-body {
@@ -322,7 +324,7 @@ html:has(.folio) { scroll-padding-top: 0; }
   color: var(--ink);
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .folio-work-card:hover .folio-work-cover img { transform: scale(1.045); }
+  .folio-work-card:hover .folio-work-cover img { transform: scale(1.105); }
 }
 @media (max-width: 1150px) {
   .folio-work-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
