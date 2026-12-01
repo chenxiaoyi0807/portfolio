@@ -59,7 +59,7 @@ export function HeroLanyard({ reduced, progress }: { reduced: boolean | null; pr
             elasticity={.45}
             breeze={0}
             interactive={active}
-            intro={false}
+            intro
             finish="matte"
           />
         </div>

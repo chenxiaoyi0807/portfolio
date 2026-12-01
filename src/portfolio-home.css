@@ -136,8 +136,6 @@ html:has(.folio) { scroll-padding-top: 0; }
   position: absolute;
   z-index: 3;
   inset: 0;
-  width: min(64vw, 920px);
-  margin-inline: auto;
   opacity: 0;
   mask-image: linear-gradient(transparent 49px, #000 80px);
 }
@@ -146,7 +144,7 @@ html:has(.folio) { scroll-padding-top: 0; }
   pointer-events: auto;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .folio-lanyard-render { transition: opacity .4s ease-out; }
+  .folio-lanyard-render { transition: opacity .22s ease-out; }
 }
 .folio-opening-art:has(.lanyard-canvas:focus-visible) .folio-window {
   outline: 2px solid var(--pen);
@@ -156,7 +154,6 @@ html:has(.folio) { scroll-padding-top: 0; }
 .folio-lanyard-render .lanyard-canvas:focus-visible { outline: none; }
 @media (max-width: 760px) {
   .folio-lanyard-render {
-    width: 100%;
     mask-image: linear-gradient(transparent 17%, #000 24%);
   }
 }

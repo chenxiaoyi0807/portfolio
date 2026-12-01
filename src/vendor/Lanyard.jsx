@@ -572,16 +572,16 @@ const solvePin = (body, grab, target) => {
   pushBody(body, r, normal.multiplyScalar(lambda));
 };
 
-const placeHanging = (sim, layout, intro) => {
+const placeHanging = (sim, layout, releaseLength = 0) => {
   const { nodes, previous, velocities, body, anchor } = sim;
   nodes[0].copy(anchor);
   for (let i = 1; i <= JOINTS; i++) {
     nodes[i].copy(nodes[i - 1]);
-    if (intro) nodes[i].x += sim.rest;
+    if (releaseLength) nodes[i].x += releaseLength / JOINTS;
     else nodes[i].y -= sim.rest;
   }
   body.quaternion.identity();
-  if (intro) body.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
+  if (releaseLength) body.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
   body.hang.set(0, layout.hangY, 0);
   const offset = scratch.a.copy(body.hang).applyQuaternion(body.quaternion);
   body.position.copy(nodes[JOINTS]).sub(offset);
@@ -895,7 +895,7 @@ const Lanyard = ({
     const mouth = new THREE.Vector3();
     const tuck = new THREE.Vector3();
     const curve = new THREE.CatmullRomCurve3(controls, false, 'centripetal');
-    const view = { width: 1, height: 1 };
+    const view = { width: 1, height: 1, worldWidth: 1 };
     let layout = cardLayout('portrait', 0.3);
     let applied = {};
     let strapScale = STRAP_WIDTH;
@@ -905,7 +905,6 @@ const Lanyard = ({
     let time = 0;
     let visible = true;
     let alive = true;
-    let placed = false;
     let readySignaled = false;
     let hovering = false;
     let press = null;
@@ -953,6 +952,7 @@ const Lanyard = ({
         if (viewHeight * aspect < minimumWidth) viewHeight = minimumWidth / aspect;
       }
       const viewWidth = viewHeight * aspect;
+      view.worldWidth = viewWidth;
       camera.aspect = aspect;
       camera.position.set(0, 0, viewHeight / 2 / Math.tan((FOV * Math.PI) / 360));
       camera.lookAt(0, 0, 0);
@@ -998,14 +998,9 @@ const Lanyard = ({
       const framingKey = `${layoutKey}|${s.size}|${s.anchor}|${s.strapLength}|${view.width}|${view.height}`;
       if (framingKey !== applied.framingKey) {
         frameView();
-        if (!placed) {
-          placeHanging(sim, layout, s.intro && !reducedMotion);
-          placed = true;
-        } else {
-          sim.grab = null;
-          press = null;
-          placeHanging(sim, layout, false);
-        }
+        sim.grab = null;
+        press = null;
+        placeHanging(sim, layout);
       }
 
       const imageKey = `${s.frontImage}|${s.backImage}|${s.strapImage}|${s.portraitImage}`;
@@ -1035,10 +1030,20 @@ const Lanyard = ({
           portraitMesh.visible = Boolean(portrait);
           paintFaces();
           repaintStrap();
+          if (!readySignaled) {
+            const { active, intro } = settingsRef.current;
+            // Leave some slack at release on narrow screens so the falling
+            // badge starts to swing before it passes the right screen edge.
+            const releaseLength = active && intro && !reducedMotion
+              ? clamp(view.worldWidth * .42 - layout.hangY, 0, sim.rest * JOINTS)
+              : 0;
+            placeHanging(sim, layout, releaseLength);
+          }
           render();
           if (!readySignaled) {
             readySignaled = true;
             settingsRef.current.onReady?.();
+            start();
           }
         });
       }
@@ -1201,7 +1206,7 @@ const Lanyard = ({
       const body = sim.body;
       if (!Number.isFinite(body.position.x + body.position.y + body.position.z + body.quaternion.w)) {
         sim.grab = null;
-        placeHanging(sim, layout, false);
+        placeHanging(sim, layout);
       }
       render();
       const resting = sim.calm > 1.2 && !sim.grab && current.breeze === 0;
@@ -1209,7 +1214,7 @@ const Lanyard = ({
     };
 
     const start = () => {
-      if (raf || !visible || !alive || !settingsRef.current.active || document.hidden) return;
+      if (raf || !visible || !alive || !readySignaled || !settingsRef.current.active || document.hidden) return;
       sim.calm = 0;
       last = performance.now();
       raf = requestAnimationFrame(tick);
@@ -1319,7 +1324,7 @@ const Lanyard = ({
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(view.width, view.height, false);
       apply();
-      render();
+      if (readySignaled) render();
     };
 
     const resizeObserver = new ResizeObserver(resize);
