@@ -43,17 +43,21 @@ html:has(.folio) { scroll-padding-top: 0; }
   --bedroom-shade: linear-gradient(180deg, #0a0c0bf0 0%, #0b0d0bd6 25%, #0a0d0ba8 59%, #101211e8 100%);
   position: relative;
   isolation: isolate;
+  overflow: clip;
   background: var(--paper);
 }
 
 .folio-journey-background {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.folio-journey-viewport {
   position: sticky;
   top: 0;
-  z-index: -1;
   height: var(--opening-screen-height);
-  margin-bottom: calc(-1 * var(--opening-screen-height));
   overflow: hidden;
-  pointer-events: none;
 }
 .folio-journey-scene,
 .folio-journey-shade {

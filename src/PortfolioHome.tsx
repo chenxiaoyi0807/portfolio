@@ -135,10 +135,12 @@ function BedroomScene({ progress }: { progress: MotionValue<number> }) {
 
   return (
     <div className="folio-journey-background" aria-hidden="true">
-      <motion.div className="folio-journey-scene" style={{ clipPath, opacity }}>
-        <motion.img src={sitePath('assets/bedroom-workspace.webp')} alt="" width="1672" height="941" style={{ scale, filter }} />
-        <motion.div className="folio-journey-shade" style={{ opacity: shade }} />
-      </motion.div>
+      <div className="folio-journey-viewport">
+        <motion.div className="folio-journey-scene" style={{ clipPath, opacity }}>
+          <motion.img src={sitePath('assets/bedroom-workspace.webp')} alt="" width="1672" height="941" style={{ scale, filter }} />
+          <motion.div className="folio-journey-shade" style={{ opacity: shade }} />
+        </motion.div>
+      </div>
     </div>
   );
 }
