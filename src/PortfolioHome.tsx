@@ -1,5 +1,5 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
-import { motion, type MotionProps, type MotionStyle, type MotionValue, useInView, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { motion, type MotionProps, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowUpRight, Bot, ChartNoAxesCombined, Check, Layers3, MessageCircle, MousePointer2, Phone } from 'lucide-react';
 import { Doodle } from './Doodle';
 import { InkHeading } from './InkHeading';
@@ -45,26 +45,32 @@ function enterOnScroll(reduced: boolean | null, delay = 0, rise = 24): MotionPro
 }
 
 function Opening() {
-  const track = useRef<HTMLElement>(null);
   const portrait = useRef<HTMLDivElement>(null);
   const portraitInView = useInView(portrait);
   const reduced = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: track, offset: ['start start', 'end end'] });
-  const desktopCut = useTransform(scrollYProgress, [0, .15, .9], [
-    'inset(30% 43.4% round 72px)', 'inset(30% 43.4% round 72px)', 'inset(0% 0% round 0px)',
-  ]);
-  const mobileCut = useTransform(scrollYProgress, [0, .12, .9], [
-    'inset(34% 35% round 54px)', 'inset(34% 35% round 54px)', 'inset(0% 0% round 0px)',
-  ]);
-  const introOpacity = useTransform(scrollYProgress, [0, .35, .6], [1, 1, 0]);
-  const mediaScale = useTransform(scrollYProgress, [0, .9], [1.08, 1]);
-  const mediaPan = useTransform(scrollYProgress, [0, .15, .9], ['-21%', '-21%', '0%']);
-  const cover = imageFor(projects[0].pages[0]);
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const x = useSpring(pointerX, { stiffness: 155, damping: 23 });
+  const y = useSpring(pointerY, { stiffness: 155, damping: 23 });
+
+  function resetPortraitPosition() {
+    pointerX.set(0);
+    pointerY.set(0);
+  }
 
   return (
-    <section className="folio-opening" ref={track} aria-label="陈小黑的设计作品集">
-      <div className="folio-opening-screen">
-        <motion.div className="folio-opening-copy" style={reduced ? undefined : { opacity: introOpacity }}>
+    <section className="folio-opening" aria-label="陈小黑的设计作品集">
+      <div
+        className="folio-opening-screen"
+        onPointerMove={event => {
+          if (reduced || event.pointerType !== 'mouse') return;
+          const bounds = event.currentTarget.getBoundingClientRect();
+          pointerX.set(((event.clientX - bounds.left) / bounds.width - .5) * 14);
+          pointerY.set(((event.clientY - bounds.top) / bounds.height - .5) * 10);
+        }}
+        onPointerLeave={resetPortraitPosition}
+      >
+        <div className="folio-opening-copy">
           <motion.div className="folio-name" {...enterOnLoad(reduced, .08)}>
             <Doodle name="hey" className="folio-hey" />
             <InkHeading as="h1" lines={["I'm Chen", ' Xiao Hei.']} />
@@ -73,13 +79,77 @@ function Opening() {
             <motion.div className="folio-intro-portrait" ref={portrait} data-moving={portraitInView} {...enterOnLoad(reduced, .59)}><Doodle name="portrait" /></motion.div>
             <motion.p {...enterOnLoad(reduced, .76)}>我是陈小黑，<br />专注于<strong>产品体验、视觉设计<br className="folio-intro-break" />与 AI 应用实践</strong>。</motion.p>
           </div>
+        </div>
+        <motion.div className="folio-window" {...enterOnLoad(reduced, .27, 0)}>
+          <div className="folio-window-frame" aria-hidden="true" />
+          <motion.div className="folio-window-character" style={reduced ? undefined : { x, y }}>
+            <img
+              src={sitePath('assets/chen-hero-breakout.webp')}
+              alt="陈小黑的三维人物形象从窗口探出"
+              width="470"
+              height="1000"
+              fetchPriority="high"
+            />
+          </motion.div>
         </motion.div>
-        <motion.div className="folio-window" aria-hidden="true" {...enterOnLoad(reduced, .36, 0)}
-          style={reduced ? undefined : { '--desktop-cut': desktopCut, '--mobile-cut': mobileCut } as MotionStyle & Record<`--${string}`, MotionValue<string>>}
-        >
-          <motion.img src={cover} alt="" fetchPriority="high" style={reduced ? undefined : { scale: mediaScale, '--opening-pan': mediaPan } as MotionStyle & Record<`--${string}`, MotionValue<string>>} />
-        </motion.div>
-        <motion.a className="folio-scroll" href="#work" {...enterOnLoad(reduced, 1, 8)}><ArrowDown size={16} aria-hidden="true" /> 看作品</motion.a>
+        <motion.a className="folio-scroll" href="#about" {...enterOnLoad(reduced, 1, 8)}><ArrowDown size={16} aria-hidden="true" /> 了解我</motion.a>
+      </div>
+    </section>
+  );
+}
+
+const career = [
+  { start: '2022-05', end: '2026-09', company: '易迅通科技有限公司', role: '高级 UX 设计师' },
+  { start: '2021-06', end: '2022-04', company: '西安正奥能源有限公司', role: 'UX 设计师' },
+  { start: '2020-10', end: '2021-04', company: '西安畅展信息科技有限公司', role: 'UI 设计师' },
+] as const;
+
+function About({ reduced }: { reduced: boolean | null }) {
+  const section = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: section, offset: ['start end', 'start start'] });
+  const scale = useTransform(scrollYProgress, [0, 1], [1.2, 1.04]);
+  const filter = useTransform(scrollYProgress, [0, .42, 1], ['blur(1px)', 'blur(4px)', 'blur(8px)']);
+
+  return (
+    <section id="about" className="folio-career" ref={section} aria-labelledby="folio-career-title">
+      <div className="folio-career-backdrop" aria-hidden="true">
+        <motion.img
+          src={sitePath('assets/bedroom-workspace.webp')}
+          alt=""
+          width="1672"
+          height="941"
+          style={reduced ? undefined : { scale, filter }}
+        />
+      </div>
+
+      <div className="folio-career-content folio-wrap">
+        <div className="folio-career-intro">
+          <div>
+            <p className="folio-career-discipline">UX / PRODUCT DESIGNER</p>
+            <InkHeading as="h2" id="folio-career-title" lines={['你好，我是陈小黑。', 'UX 体验设计师']} />
+          </div>
+          <div className="folio-career-bio">
+            <p>我专注于产品体验、视觉设计与 AI 应用实践。从业务目标与用户问题出发，梳理信息架构、核心流程与关键交互，把复杂业务转化为清晰、连贯的产品体验。</p>
+            <p>曾在易迅通负责产品体验设计和设计体系建设，协同产品与研发推动方案落地，并探索 AI 工具在设计流程中的应用。</p>
+          </div>
+        </div>
+
+        <div className="folio-career-history">
+          <h3>工作经历</h3>
+          <ol className="folio-career-list">
+            {career.map(({ start, end, company, role }) => (
+              <li key={company}>
+                <span className="folio-career-dates">
+                  <time dateTime={start}>{start.replace('-', '.')}</time>
+                  <span> — </span>
+                  <time dateTime={end}>{end.replace('-', '.')}</time>
+                </span>
+                <strong>{company}</strong>
+                <span className="folio-career-role">{role}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </section>
   );
@@ -218,12 +288,8 @@ export function PortfolioHome() {
       </header>
       <main id="main">
         <Opening />
+        <About reduced={reduced} />
         <Works reduced={reduced} />
-        <section id="about" className="folio-about folio-wrap">
-          <Doodle name="spark" className="folio-about-sketch" />
-          <InkHeading as="h2" lines={['界面之外，', <>看见真实需求<span className="folio-heading-accent">。</span></>]} />
-          <motion.p {...enterOnScroll(reduced, .15)}>我是陈小黑，专注于产品体验、视觉设计与 AI 应用实践。我从业务目标与用户问题出发，梳理信息架构、核心流程与关键交互，把复杂业务转化为清晰、连贯的产品体验。</motion.p>
-        </section>
         <section id="expertise" className="folio-expertise folio-wrap">
           <InkHeading as="h2" lines={['让体验、视觉与 AI', <>落在真实业务里<span className="folio-heading-accent">。</span></>]} />
           <div className="folio-capabilities">
