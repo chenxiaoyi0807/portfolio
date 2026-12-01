@@ -1,8 +1,9 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
-import { motion, type MotionProps, type MotionValue, useInView, useMotionTemplate, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
+import { motion, type MotionProps, type MotionValue, useInView, useMotionTemplate, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowUpRight, Bot, ChartNoAxesCombined, Check, Layers3, MessageCircle, MousePointer2, Phone } from 'lucide-react';
 import { Doodle } from './Doodle';
 import { InkHeading } from './InkHeading';
+import { HeroLanyard } from './HeroLanyard';
 import { copyText } from './copy-text';
 import { imageFor, projects, type Project } from './data';
 import { sitePath } from './site-path';
@@ -54,28 +55,11 @@ function Opening({ track, progress, reduced }: {
   const copyOpacity = useTransform(progress, [.04, .21], [1, 0]);
   const portraitOpacity = useTransform(progress, [.08, .31], [1, 0]);
   const linkVisibility = useTransform(progress, value => value < .19 ? 'visible' : 'hidden');
-  const pointerX = useMotionValue(0);
-  const pointerY = useMotionValue(0);
-  const x = useSpring(pointerX, { stiffness: 155, damping: 23 });
-  const y = useSpring(pointerY, { stiffness: 155, damping: 23 });
-
-  function resetPortraitPosition() {
-    pointerX.set(0);
-    pointerY.set(0);
-  }
+  const portraitVisibility = useTransform(progress, value => value < .31 ? 'visible' : 'hidden');
 
   return (
     <section ref={track} className="folio-opening" aria-label="陈小黑的设计作品集">
-      <div
-        className="folio-opening-screen"
-        onPointerMove={event => {
-          if (reduced || event.pointerType !== 'mouse') return;
-          const bounds = event.currentTarget.getBoundingClientRect();
-          pointerX.set(((event.clientX - bounds.left) / bounds.width - .5) * 14);
-          pointerY.set(((event.clientY - bounds.top) / bounds.height - .5) * 10);
-        }}
-        onPointerLeave={resetPortraitPosition}
-      >
+      <div className="folio-opening-screen">
         <motion.div className="folio-opening-copy" style={reduced ? undefined : { opacity: copyOpacity }}>
           <motion.div className="folio-name" {...enterOnLoad(reduced, .08)}>
             <Doodle name="hey" className="folio-hey" />
@@ -86,19 +70,8 @@ function Opening({ track, progress, reduced }: {
             <motion.p {...enterOnLoad(reduced, .76)}>我是陈小黑，<br />专注于<strong>产品体验、视觉设计<br className="folio-intro-break" />与 AI 应用实践</strong>。</motion.p>
           </div>
         </motion.div>
-        <motion.div className="folio-window" style={reduced ? undefined : { opacity: portraitOpacity }}>
-          <motion.div className="folio-window-portrait" {...enterOnLoad(reduced, .27, 0)}>
-            <div className="folio-window-frame" aria-hidden="true" />
-            <motion.div className="folio-window-character" style={reduced ? undefined : { x, y }}>
-              <img
-                src={sitePath('assets/chen-hero-breakout.webp')}
-                alt="陈小黑的三维人物形象从窗口探出"
-                width="470"
-                height="1000"
-                fetchPriority="high"
-              />
-            </motion.div>
-          </motion.div>
+        <motion.div className="folio-opening-art" style={reduced ? undefined : { opacity: portraitOpacity, visibility: portraitVisibility }}>
+          <HeroLanyard reduced={reduced} progress={progress} />
         </motion.div>
         <motion.a
           className="folio-scroll"

@@ -126,10 +126,38 @@ html:has(.folio) { scroll-padding-top: 0; }
   pointer-events: none;
 }
 
-.folio-window-portrait {
+.folio-opening-art {
   position: absolute;
   inset: 0;
+  z-index: 2;
+  pointer-events: none;
 }
+.folio-lanyard-render {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  width: min(64vw, 920px);
+  margin-inline: auto;
+  opacity: 0;
+  mask-image: linear-gradient(transparent 49px, #000 80px);
+}
+.folio-lanyard-render[data-ready='true'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.folio-opening-art:has(.lanyard-canvas:focus-visible) .folio-window {
+  outline: 2px solid var(--pen);
+  outline-offset: 6px;
+  border-radius: var(--opening-window-radius);
+}
+.folio-lanyard-render .lanyard-canvas:focus-visible { outline: none; }
+@media (max-width: 760px) {
+  .folio-lanyard-render {
+    width: 100%;
+    mask-image: linear-gradient(transparent 17%, #000 24%);
+  }
+}
+
 .folio-window-frame {
   position: absolute;
   inset: 0;
@@ -150,7 +178,7 @@ html:has(.folio) { scroll-padding-top: 0; }
 
 .folio-window-character {
   position: absolute;
-  height: 123%;
+  height: 79%;
   aspect-ratio: 470 / 1000;
   left: 50%;
   bottom: 8%;
