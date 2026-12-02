@@ -3,6 +3,9 @@ import { type MotionValue, useMotionValueEvent } from 'framer-motion';
 import { sitePath } from './site-path';
 
 const portrait = sitePath('assets/chen-hero-breakout.webp');
+const cardFront = sitePath('assets/lanyard-card-front.webp');
+const cardBack = sitePath('assets/lanyard-card-back.webp');
+const strapArt = sitePath('assets/lanyard-strap.webp');
 type LanyardComponent = typeof import('./vendor/Lanyard')['default'];
 
 export function HeroLanyard({ reduced, progress }: { reduced: boolean | null; progress: MotionValue<number> }) {
@@ -35,7 +38,7 @@ export function HeroLanyard({ reduced, progress }: { reduced: boolean | null; pr
       <div className="folio-window" ref={framingTarget}>
         {showFallback && (
           <>
-            <span className="folio-window-frame" aria-hidden="true" />
+            <span className="folio-window-frame" style={{ backgroundImage: `url("${cardFront}")` }} aria-hidden="true" />
             <span className="folio-window-character">
               <img src={portrait} alt="卡片中的陈小黑三维人物形象" width="470" height="1000" fetchPriority="high" />
             </span>
@@ -46,6 +49,9 @@ export function HeroLanyard({ reduced, progress }: { reduced: boolean | null; pr
         <div className="folio-lanyard-render" data-ready={ready} aria-hidden={!ready}>
           <Lanyard
             portraitImage={portrait}
+            frontImage={cardFront}
+            backImage={cardBack}
+            strapImage={strapArt}
             framingTarget={framingTarget}
             label="陈小黑的人物挂件，按回车或空格翻面"
             onReady={() => setStatus('ready')}

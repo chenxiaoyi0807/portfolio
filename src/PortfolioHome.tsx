@@ -63,11 +63,11 @@ function Opening({ track, progress, reduced }: {
         <motion.div className="folio-opening-copy" style={reduced ? undefined : { opacity: copyOpacity }}>
           <motion.div className="folio-name" {...enterOnLoad(reduced, .08)}>
             <Doodle name="hey" className="folio-hey" />
-            <InkHeading as="h1" lines={["I'm Chen", ' Xiao Hei.']} />
+            <InkHeading as="h1" lines={["I'm Chen", ' Xiao Hei']} />
           </motion.div>
           <div className="folio-intro">
             <motion.div className="folio-intro-portrait" ref={portrait} data-moving={portraitInView} {...enterOnLoad(reduced, .59)}><Doodle name="portrait" /></motion.div>
-            <motion.p {...enterOnLoad(reduced, .76)}>我是陈小黑，<br />专注于<strong>产品体验、视觉设计<br className="folio-intro-break" />与 AI 应用实践</strong>。</motion.p>
+            <motion.p {...enterOnLoad(reduced, .76)}>我是陈小黑，<br />专注于<strong>产品体验、视觉设计<br className="folio-intro-break" />与 AI 应用实践</strong></motion.p>
           </div>
         </motion.div>
         <motion.div className="folio-opening-art" style={reduced ? undefined : { opacity: portraitOpacity, visibility: portraitVisibility }}>
@@ -149,7 +149,7 @@ function About({ reduced }: { reduced: boolean | null }) {
         <div className="folio-career-intro">
           <div>
             <p className="folio-career-discipline">UX / PRODUCT DESIGNER</p>
-            <InkHeading as="h2" id="folio-career-title" lines={['你好，我是陈小黑。', 'UX 体验设计师']} />
+            <InkHeading as="h2" id="folio-career-title" lines={['你好，我是陈小黑', 'UX 体验设计师']} />
           </div>
           <div className="folio-career-bio">
             <p>曾任易迅通高级 UX 设计师，负责产品体验设计与设计体系建设。项目涵盖新能源充电小程序、客服运维系统、办公用房管理平台和数字孪生。</p>
@@ -268,7 +268,7 @@ function Contact({ reduced }: { reduced: boolean | null }) {
         <Doodle name="chat" className="folio-sketch-chat" />
         <Doodle name="spark" className="folio-sketch-spark" />
       </motion.div>
-      <InkHeading as="h2" id="folio-contact-title" lines={['让好的想法，', '成为好的体验。']} />
+      <InkHeading as="h2" id="folio-contact-title" lines={['让好的想法', '成为好的体验']} />
       <motion.div className="folio-contact-actions" {...enterOnScroll(reduced, .2, 14)}>
         <button type="button" onClick={copyWeChat}><MessageCircle size={21} aria-hidden="true" /> 获取微信联系方式</button>
         <a href="tel:13524542838"><Phone size={21} aria-hidden="true" /> 135 2454 2838</a>
@@ -308,7 +308,7 @@ export function PortfolioHome() {
         <Introduction reduced={reduced} />
         <Works reduced={reduced} />
         <section id="expertise" className="folio-expertise folio-wrap">
-          <InkHeading as="h2" lines={['让体验、视觉与 AI', <>落在真实业务里<span className="folio-heading-accent">。</span></>]} />
+          <InkHeading as="h2" lines={['让体验、视觉与 AI', '落在真实业务里']} />
           <div className="folio-capabilities">
             {capabilities.map(([Icon, title, text], index) => (
               <motion.div key={title} {...enterOnScroll(reduced, .09 * index, 16)}>

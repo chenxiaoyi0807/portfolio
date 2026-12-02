@@ -2,6 +2,9 @@ import type { RefObject } from 'react';
 
 declare function Lanyard(props: {
   portraitImage: string;
+  frontImage?: string;
+  backImage?: string;
+  strapImage?: string;
   framingTarget: RefObject<HTMLDivElement>;
   label: string;
   onReady: () => void;
