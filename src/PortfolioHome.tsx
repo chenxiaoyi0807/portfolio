@@ -1,4 +1,4 @@
-import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, type MotionProps, type MotionValue, useInView, useMotionTemplate, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowUpRight, Bot, ChartNoAxesCombined, Check, Layers3, MessageCircle, MousePointer2, Phone } from 'lucide-react';
 import { Doodle } from './Doodle';
@@ -94,8 +94,10 @@ const career = [
   { start: '2017-07', end: '2018-08', company: '上海欧仙文化传播有限公司', role: 'UI 设计师' },
 ] as const;
 
+const bedroomFullBleedAt = .53;
+
 function BedroomScene({ progress }: { progress: MotionValue<number> }) {
-  const mask = useTransform(progress, [.07, .13, .33, .53], [1, .96, .42, 0]);
+  const mask = useTransform(progress, [.07, .13, .33, bedroomFullBleedAt], [1, .96, .42, 0]);
   const clipPath = useMotionTemplate`inset(
     calc((var(--opening-window-center) - var(--opening-window-height) / 2) * ${mask})
     calc((50% - var(--opening-window-width) / 2) * ${mask})
@@ -279,8 +281,66 @@ function Contact({ reduced }: { reduced: boolean | null }) {
   );
 }
 
+function PortfolioNavigation({ content, reduced }: {
+  content: React.RefObject<HTMLElement>;
+  reduced: boolean | null;
+}) {
+  const header = useRef<HTMLElement>(null);
+  const { scrollY } = useScroll();
+  const [theme, setTheme] = useState<'top' | 'light' | 'dark'>('top');
+
+  useEffect(() => {
+    const bar = header.current;
+    const main = content.current;
+    const opening = main?.querySelector('.folio-opening');
+    const expertise = main?.querySelector('#expertise');
+    const contact = main?.querySelector('#contact');
+    if (!bar || !main || !opening || !expertise || !contact) return;
+
+    let barMidpoint = 0;
+    let darkStart = 0;
+    let expertiseStart = 0;
+    let contactStart = 0;
+    const update = (position: number) => {
+      const sample = position + barMidpoint;
+      const light = sample < darkStart || (sample >= expertiseStart && sample < contactStart);
+      setTheme(position <= 12 ? 'top' : light ? 'light' : 'dark');
+    };
+
+    const measure = () => {
+      const position = window.scrollY;
+      const openingBox = opening.getBoundingClientRect();
+      barMidpoint = bar.getBoundingClientRect().height / 2;
+      darkStart = position + openingBox.top + openingBox.height * (reduced ? 1 : bedroomFullBleedAt);
+      expertiseStart = position + expertise.getBoundingClientRect().top;
+      contactStart = position + contact.getBoundingClientRect().top;
+      update(position);
+    };
+
+    measure();
+    const unsubscribe = scrollY.on('change', update);
+    const resize = new ResizeObserver(measure);
+    [bar, main, opening, expertise].forEach(element => resize.observe(element));
+    return () => {
+      unsubscribe();
+      resize.disconnect();
+    };
+  }, [content, reduced, scrollY]);
+
+  return (
+    <header className="folio-nav" ref={header} data-theme={theme}>
+      <nav aria-label="主导航">
+        <a href="#work">作品</a>
+        <a href="#top"><Doodle name="portrait" /> 陈小黑</a>
+        <a href="#contact">联系</a>
+      </nav>
+    </header>
+  );
+}
+
 export function PortfolioHome() {
   const reduced = useReducedMotion();
+  const content = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const root = document.documentElement;
     if (root.hasAttribute('data-home-reload')) {
@@ -297,14 +357,8 @@ export function PortfolioHome() {
   return (
     <div id="top" className="folio">
       <a className="skip" href="#main">跳转到内容</a>
-      <header className="folio-nav">
-        <nav aria-label="主导航">
-          <a href="#work">作品</a>
-          <a href="#top"><Doodle name="portrait" /> 陈小黑</a>
-          <a href="#contact">联系</a>
-        </nav>
-      </header>
-      <main id="main">
+      <PortfolioNavigation content={content} reduced={reduced} />
+      <main id="main" ref={content}>
         <Introduction reduced={reduced} />
         <Works reduced={reduced} />
         <section id="expertise" className="folio-expertise folio-wrap">

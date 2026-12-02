@@ -18,9 +18,35 @@ html:has(.folio) { scroll-padding-top: 0; }
   position: fixed;
   inset: 0 0 auto;
   z-index: 40;
-  color: #fff;
-  mix-blend-mode: difference;
+  color: var(--ink);
 }
+
+.folio-nav[data-theme='light'] {
+  --nav-frost: #fcfcfac2;
+  --nav-frost-fallback: #fcfcfaf2;
+  --nav-edge: #11121214;
+}
+
+.folio-nav[data-theme='dark'] {
+  --nav-frost: #101211c2;
+  --nav-frost-fallback: #101211f2;
+  --nav-edge: #ffffff18;
+  color: #fff;
+}
+
+.folio-nav[data-theme]:not([data-theme='top']) {
+  background-color: var(--nav-frost-fallback);
+  box-shadow: inset 0 -1px var(--nav-edge);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .folio-nav[data-theme]:not([data-theme='top']) {
+    background-color: var(--nav-frost);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+}
+.folio-nav[data-theme='dark'] :focus-visible { outline-color: var(--neon); }
 
 .folio-nav nav {
   display: grid;
