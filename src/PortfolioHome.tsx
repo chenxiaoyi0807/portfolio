@@ -1,12 +1,13 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, type MotionProps, type MotionValue, useInView, useMotionTemplate, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowUpRight, Bot, ChartNoAxesCombined, Check, Layers3, MessageCircle, MousePointer2, Phone } from 'lucide-react';
 import { Doodle } from './Doodle';
 import { InkHeading } from './InkHeading';
-import { HeroLanyard } from './HeroLanyard';
+import { HeroLanyard, type LanyardStatus } from './HeroLanyard';
 import { copyText } from './copy-text';
 import { imageFor, projects, type Project } from './data';
 import { sitePath } from './site-path';
+import DotGrid from './vendor/DotGrid';
 import './portfolio-home.css';
 
 const Particles = lazy(() => import('./Particles'));
@@ -45,13 +46,37 @@ function enterOnScroll(reduced: boolean | null, delay = 0, rise = 24): MotionPro
   };
 }
 
+function OpeningCopy({ opacity, reduced }: {
+  opacity: MotionValue<number>;
+  reduced: boolean | null;
+}) {
+  const portrait = useRef<HTMLDivElement>(null);
+  const portraitInView = useInView(portrait);
+
+  return (
+    <motion.div className="folio-opening-copy" style={reduced ? undefined : { opacity }}>
+      <motion.div className="folio-name" {...enterOnLoad(reduced, .04)}>
+        <Doodle name="hey" className="folio-hey" />
+        <InkHeading as="h1" lines={["I'm Chen", ' Xiao Hei']} />
+      </motion.div>
+      <div className="folio-intro">
+        <motion.div className="folio-intro-portrait" ref={portrait} data-moving={portraitInView} {...enterOnLoad(reduced, .10)}><Doodle name="portrait" /></motion.div>
+        <motion.p {...enterOnLoad(reduced, .16)}>我是陈小黑，<br />专注于<strong>产品体验、视觉设计<br className="folio-intro-break" />与 AI 应用实践</strong></motion.p>
+      </div>
+    </motion.div>
+  );
+}
+
 function Opening({ track, progress, reduced }: {
   track: React.RefObject<HTMLElement>;
   progress: MotionValue<number>;
   reduced: boolean | null;
 }) {
-  const portrait = useRef<HTMLDivElement>(null);
-  const portraitInView = useInView(portrait);
+  const [lanyardStatus, setLanyardStatus] = useState<LanyardStatus>('loading');
+  const finishLanyardLoading = useCallback((result: LanyardStatus) => {
+    setLanyardStatus(current => current === 'loading' ? result : current);
+  }, []);
+  const showCopy = reduced || lanyardStatus !== 'loading';
   const copyOpacity = useTransform(progress, [.04, .21], [1, 0]);
   const portraitOpacity = useTransform(progress, [.08, .31], [1, 0]);
   const linkVisibility = useTransform(progress, value => value < .19 ? 'visible' : 'hidden');
@@ -60,18 +85,9 @@ function Opening({ track, progress, reduced }: {
   return (
     <section ref={track} className="folio-opening" aria-label="陈小黑的设计作品集">
       <div className="folio-opening-screen">
-        <motion.div className="folio-opening-copy" style={reduced ? undefined : { opacity: copyOpacity }}>
-          <motion.div className="folio-name" {...enterOnLoad(reduced, .08)}>
-            <Doodle name="hey" className="folio-hey" />
-            <InkHeading as="h1" lines={["I'm Chen", ' Xiao Hei']} />
-          </motion.div>
-          <div className="folio-intro">
-            <motion.div className="folio-intro-portrait" ref={portrait} data-moving={portraitInView} {...enterOnLoad(reduced, .59)}><Doodle name="portrait" /></motion.div>
-            <motion.p {...enterOnLoad(reduced, .76)}>我是陈小黑，<br />专注于<strong>产品体验、视觉设计<br className="folio-intro-break" />与 AI 应用实践</strong></motion.p>
-          </div>
-        </motion.div>
+        {showCopy && <OpeningCopy opacity={copyOpacity} reduced={reduced} />}
         <motion.div className="folio-opening-art" style={reduced ? undefined : { opacity: portraitOpacity, visibility: portraitVisibility }}>
-          <HeroLanyard reduced={reduced} progress={progress} />
+          <HeroLanyard reduced={reduced} progress={progress} status={lanyardStatus} onStatusChange={finishLanyardLoading} />
         </motion.div>
         <motion.a
           className="folio-scroll"
@@ -182,11 +198,29 @@ function About({ reduced }: { reduced: boolean | null }) {
 }
 
 function Works({ reduced }: { reduced: boolean | null }) {
+  const section = useRef<HTMLElement>(null);
+  const hasEntered = useInView(section, { once: true });
   const [category, setCategory] = useState(categories[0]);
   const visible = projects.filter(project => category === categories[0] || project.category === category);
 
   return (
-    <section id="work" className="folio-work" aria-labelledby="folio-work-title">
+    <section id="work" ref={section} className="folio-work" aria-labelledby="folio-work-title">
+      {!reduced && hasEntered ? (
+        <DotGrid
+          className="folio-work-background"
+          dotSize={3}
+          gap={21}
+          baseColor="#465448"
+          activeColor="#17e645"
+          proximity={145}
+          strength={.7}
+          shockStrength={3}
+          glow={.45}
+          fade={.16}
+          opacity={.72}
+          intro={false}
+        />
+      ) : <div className="folio-work-background" aria-hidden="true" />}
       <div className="folio-wrap">
         <div className="folio-work-bar">
           <InkHeading as="h2" id="folio-work-title" lines={[<>精选作品<span className="folio-work-count">（{String(projects.length).padStart(2, '0')}）</span></>]} />

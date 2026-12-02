@@ -7,28 +7,37 @@ const cardFront = sitePath('assets/lanyard-card-front.webp');
 const cardBack = sitePath('assets/lanyard-card-back.webp');
 const strapArt = sitePath('assets/lanyard-strap.webp');
 type LanyardComponent = typeof import('./vendor/Lanyard')['default'];
+export type LanyardStatus = 'loading' | 'ready' | 'unavailable';
 
-export function HeroLanyard({ reduced, progress }: { reduced: boolean | null; progress: MotionValue<number> }) {
+export function HeroLanyard({ reduced, progress, status, onStatusChange }: {
+  reduced: boolean | null;
+  progress: MotionValue<number>;
+  status: LanyardStatus;
+  onStatusChange: (status: LanyardStatus) => void;
+}) {
   const framingTarget = useRef<HTMLDivElement>(null);
   const [Lanyard, setLanyard] = useState<LanyardComponent | null>(null);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [active, setActive] = useState(() => progress.get() < .31);
   useMotionValueEvent(progress, 'change', value => setActive(value < .31));
 
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || status !== 'loading') return;
 
     let disposed = false;
+    const deadline = window.setTimeout(() => onStatusChange('unavailable'), 6500);
     import('./vendor/Lanyard').then(
       module => {
         if (!disposed) setLanyard(() => module.default);
       },
       () => {
-        if (!disposed) setStatus('unavailable');
+        if (!disposed) onStatusChange('unavailable');
       },
     );
-    return () => { disposed = true; };
-  }, [reduced]);
+    return () => {
+      disposed = true;
+      window.clearTimeout(deadline);
+    };
+  }, [onStatusChange, reduced, status]);
 
   const ready = status === 'ready';
   const showFallback = reduced || status === 'unavailable';
@@ -54,8 +63,8 @@ export function HeroLanyard({ reduced, progress }: { reduced: boolean | null; pr
             strapImage={strapArt}
             framingTarget={framingTarget}
             label="陈小黑的人物挂件，按回车或空格翻面"
-            onReady={() => setStatus('ready')}
-            onUnavailable={() => setStatus('unavailable')}
+            onReady={() => onStatusChange('ready')}
+            onUnavailable={() => onStatusChange('unavailable')}
             active={active}
             cardColor="#e7f1e5"
             strapColor="#233a2e"

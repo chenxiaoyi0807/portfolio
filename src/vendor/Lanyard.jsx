@@ -256,14 +256,25 @@ const buildCardGeometry = layout => {
     curveSegments: 24
   });
   body.translate(0, 0, -THICKNESS / 2);
-  const face = new THREE.ShapeGeometry(outline, 24);
-  const position = face.getAttribute('position');
-  const uv = face.getAttribute('uv');
-  for (let i = 0; i < position.count; i++) {
-    uv.setXY(i, (position.getX(i) + width / 2) / width, (position.getY(i) + height / 2) / height);
+
+  // ExtrudeGeometry emits the back cap and then the front cap in its first
+  // group. Map the artwork onto those faces so no overlay competes for depth.
+  const [caps, rim] = body.groups;
+  const capSize = caps.count / 2;
+  const frontStart = caps.start + capSize;
+  const capEnd = frontStart + capSize;
+  const position = body.getAttribute('position');
+  const uv = body.getAttribute('uv');
+  for (let i = caps.start; i < capEnd; i++) {
+    const x = position.getX(i);
+    const u = i < frontStart ? -x : x;
+    uv.setXY(i, 0.5 + u / width, 0.5 + position.getY(i) / height);
   }
-  uv.needsUpdate = true;
-  return { body, face };
+  body.clearGroups();
+  body.addGroup(caps.start, capSize, 2);
+  body.addGroup(frontStart, capSize, 1);
+  body.addGroup(rim.start, rim.count, 0);
+  return body;
 };
 
 const buildClampGeometry = width => {
@@ -863,9 +874,7 @@ const Lanyard = ({
     });
 
     const cardGroup = new THREE.Group();
-    const bodyMesh = new THREE.Mesh(undefined, edgeMaterial);
-    const frontMesh = new THREE.Mesh(undefined, frontMaterial);
-    const backMesh = new THREE.Mesh(undefined, backMaterial);
+    const bodyMesh = new THREE.Mesh(undefined, [edgeMaterial, frontMaterial, backMaterial]);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(RING_RADIUS, RING_TUBE, 18, 72), metalMaterial);
     ring.rotation.y = Math.PI / 2 - 0.7;
     // Place the transparent portrait just above the printed face of the badge.
@@ -875,7 +884,7 @@ const Lanyard = ({
     const portraitMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), portraitMaterial);
     portraitMesh.visible = false;
     portraitMesh.position.z = THICKNESS / 2 + BEVEL + 0.002;
-    cardGroup.add(bodyMesh, frontMesh, backMesh, ring, portraitMesh);
+    cardGroup.add(bodyMesh, ring, portraitMesh);
     scene.add(cardGroup);
 
     const bandGeometry = buildBandGeometry(SAMPLES);
@@ -979,16 +988,8 @@ const Lanyard = ({
       const layoutKey = `${s.orientation}|${s.cornerRadius}`;
       if (layoutKey !== applied.layoutKey) {
         layout = cardLayout(s.orientation, s.cornerRadius);
-        const geometry = buildCardGeometry(layout);
         bodyMesh.geometry.dispose();
-        frontMesh.geometry.dispose();
-        backMesh.geometry.dispose();
-        bodyMesh.geometry = geometry.body;
-        frontMesh.geometry = geometry.face;
-        backMesh.geometry = geometry.face.clone();
-        frontMesh.position.z = THICKNESS / 2 + BEVEL + 0.0006;
-        backMesh.rotation.y = Math.PI;
-        backMesh.position.z = -(THICKNESS / 2 + BEVEL + 0.0006);
+        bodyMesh.geometry = buildCardGeometry(layout);
         ring.position.set(0, layout.ringY, 0);
         const portraitHeight = layout.height * .79;
         portraitMesh.scale.set(portraitHeight * .47, portraitHeight, 1);
@@ -1234,7 +1235,7 @@ const Lanyard = ({
 
     const pickCard = () => {
       cardGroup.updateMatrixWorld();
-      const hits = raycaster.intersectObjects([bodyMesh, frontMesh, backMesh], false);
+      const hits = raycaster.intersectObject(bodyMesh, false);
       return hits[0] || null;
     };
 
@@ -1356,7 +1357,7 @@ const Lanyard = ({
       canvas.removeEventListener('lostpointercapture', onPointerUp);
       canvas.removeEventListener('touchstart', onTouchStart);
       canvas.removeEventListener('keydown', onKeyDown);
-      [bodyMesh, frontMesh, backMesh, ring, clampMesh, eyelet, band].forEach(mesh => mesh.geometry?.dispose());
+      [bodyMesh, ring, clampMesh, eyelet, band].forEach(mesh => mesh.geometry?.dispose());
       [frontMaterial, backMaterial, edgeMaterial, metalMaterial, bandMaterial].forEach(material => material.dispose());
       [frontTexture, backTexture, strapTexture, grain, weave].forEach(texture => texture.dispose());
       portraitMesh.geometry.dispose();
